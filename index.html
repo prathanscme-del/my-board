@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ส่งงานเข้า Google Sheet</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Arial; margin:20px; max-width:720px}
+    label{display:block; margin:10px 0 4px}
+    input,textarea,select{width:100%; padding:10px; font-size:16px}
+    button{padding:10px 14px; font-size:16px; cursor:pointer; margin-top:12px}
+    .row{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+    .ok{color:green} .bad{color:#c5221f}
+    .hint{color:#555; font-size:13px}
+  </style>
+</head>
+<body>
+
+<h2>ส่งงานเข้า Google Sheet</h2>
+<div class="hint">ถ้าเปิดไฟล์จากเครื่อง (file://) แนะนำโหมด “no-cors” จะไม่เจอปัญหา CORS</div>
+
+<label>โหมดการส่ง</label>
+<select id="mode">
+  <option value="nocors">no-cors (แนะนำสำหรับเปิดไฟล์จากเครื่อง)</option>
+  <option value="cors">cors (อ่านผลตอบกลับได้ ถ้าไม่ติด CORS)</option>
+</select>
+
+<div class="row">
+  <div>
+    <label>รหัสนักเรียน (studentId)</label>
+    <input id="studentId" placeholder="เช่น 1234" required />
+  </div>
+  <div>
+    <label>ชื่อ (studentName)</label>
+    <input id="studentName" placeholder="เช่น Prathan" required />
+  </div>
+</div>
+
+<div class="row">
+  <div>
+    <label>กลุ่ม (group)</label>
+    <select id="group" required>
+    <option value="">-- เลือกกลุ่ม --</option>
+    <option value="G1">G1</option>
+    <option value="G2">G2</option>
+    <option value="G3">G3</option>
+    </select>
+  </div>
+  <div>
+    <label>ช่อง/คอลัมน์ (col)</label>
+    <select id="col" required>
+    <option value="">-- เลือกห้อง/คอลัมน์ --</option>
+    <option value="A">A</option>
+    <option value="B">B</option>
+    <option value="C">C</option>
+    </select>
+  </div>
+</div>
+
+<label>หัวข้อ (title)</label>
+<input id="title" placeholder="เช่น งานที่ 1" required />
+
+<label>คำอธิบาย (desc)</label>
+<textarea id="desc" rows="3" placeholder="พิมพ์รายละเอียด..."></textarea>
+
+<div class="row">
+  <div>
+    <label>แท็ก (tag)</label>
+    <input id="tag" placeholder="เช่น demo" />
+  </div>
+  <div>
+    <label>ลิงก์งาน (link)</label>
+    <input id="link" placeholder="เช่น https://..." />
+  </div>
+</div>
+
+<button onclick="submitNow()">ส่งงาน</button>
+<div id="result" style="margin-top:12px;"></div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbxdgS1CgQfsXQWnKr1accpu0XWuoe_Y05bleRbrlGboQoc1frfXG3gPqyYRrHow7PBHxw/exec";
+
+  function getPayload(){
+    return {
+      studentId: document.getElementById("studentId").value.trim(),
+      studentName: document.getElementById("studentName").value.trim(),
+      group: document.getElementById("group").value.trim(),
+      col: document.getElementById("col").value.trim(),
+      title: document.getElementById("title").value.trim(),
+      desc: document.getElementById("desc").value.trim(),
+      tag: document.getElementById("tag").value.trim(),
+      link: document.getElementById("link").value.trim(),
+      userAgent: navigator.userAgent
+    };
+  }
+
+  async function submitNow(){
+    const mode = document.getElementById("mode").value;
+    const payload = getPayload();
+    const out = document.getElementById("result");
+    out.className = "";
+    out.textContent = "กำลังส่ง...";
+
+    try{
+      if(mode === "nocors"){
+        await fetch(API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: {"Content-Type":"text/plain;charset=utf-8"},
+          body: JSON.stringify(payload)
+        });
+        out.className = "ok";
+        out.textContent = "ส่งแล้ว ✅ (no-cors อ่านผลตอบกลับไม่ได้ แต่ข้อมูลควรเข้าในชีต)";
+        return;
+      }
+
+      // โหมด cors (อ่านผลตอบกลับได้ ถ้าไม่ติด CORS)
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: {"Content-Type":"text/plain;charset=utf-8"},
+        body: JSON.stringify(payload)
+      });
+
+      const text = await res.text();
+      out.className = res.ok ? "ok" : "bad";
+      out.textContent = "ผลตอบกลับ: " + text;
+
+    }catch(err){
+      out.className = "bad";
+      out.textContent = "ส่งไม่สำเร็จ: " + err.message;
+    }
+  }
+</script>
+
+</body>
+</html>
